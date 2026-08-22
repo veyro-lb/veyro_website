@@ -7,12 +7,7 @@ on:
     paths:
       - 'lead-enrichment/**'
       - '.github/workflows/lead-enrichment.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'lead-enrichment/**'
-      - '.github/workflows/lead-enrichment.yml'
+  workflow_dispatch:
 
 jobs:
   enrich:
@@ -22,8 +17,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare output
-        run: mkdir -p lead-enrichment/out
+      - name: Prepare targeted search queries
+        run: |
+          mkdir -p lead-enrichment/out
+          python - <<'PY'
+          cities = [
+              ('Beirut','Lebanon'), ('Tripoli','Lebanon'), ('Sidon','Lebanon'), ('Tyre','Lebanon'),
+              ('Jounieh','Lebanon'), ('Zahle','Lebanon'), ('Aley','Lebanon'), ('Baabda','Lebanon'),
+              ('Amman','Jordan'), ('Irbid','Jordan'), ('Aqaba','Jordan'),
+              ('Nicosia','Cyprus'), ('Limassol','Cyprus'), ('Larnaca','Cyprus'),
+              ('Yerevan','Armenia'), ('Tbilisi','Georgia'), ('Batumi','Georgia'),
+              ('Alexandria','Egypt'), ('Maadi Cairo','Egypt')
+          ]
+          categories = [
+              'boutique clothing store', 'beauty salon', 'barber shop', 'gym', 'bakery', 'cafe',
+              'dental clinic', 'photographer', 'event planner', 'auto detailing', 'interior designer'
+          ]
+          with open('lead-enrichment/queries.txt','w',encoding='utf-8') as f:
+              for city,country in cities:
+                  for category in categories:
+                      f.write(f'{category} in {city} {country}\n')
+          print('Queries:', len(cities)*len(categories))
+          PY
 
       - name: Run Google Maps scraper with email extraction
         run: |
@@ -33,51 +48,113 @@ jobs:
             gosom/google-maps-scraper:latest \
             -input /queries.txt \
             -results /out/results.csv \
-            -depth 3 \
-            -c 4 \
+            -depth 2 \
+            -c 6 \
             -lang en \
             -email \
             -exit-on-inactivity 5m
 
-      - name: Extract rows with emails
+      - name: Build source-matched email list
         if: always()
         run: |
           python - <<'PY'
-          import csv, os
+          import csv, os, re
+          from urllib.parse import urlparse
+
           src='lead-enrichment/out/results.csv'
-          dst='lead-enrichment/out/results_with_emails.csv'
+          dst='lead-enrichment/out/source_matched_emails.csv'
+          email_re=re.compile(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}')
+          free_domains={'gmail.com','hotmail.com','outlook.com','yahoo.com','icloud.com','live.com','protonmail.com'}
+          bad_domains={'example.com','domain.com','sentry.io','anthropic.com','myurls.co','totersapp.com'}
+          bad_fragments=('noreply','no-reply','sentry','claude','sweetalert','ecom-swiper','@2x')
+
+          def host(url):
+              if not url: return ''
+              try:
+                  h=urlparse(url if '://' in url else 'https://'+url).netloc.lower()
+              except Exception:
+                  return ''
+              return h[4:] if h.startswith('www.') else h
+
           if not os.path.exists(src):
               open(dst,'w').write('')
               raise SystemExit
-          with open(src, newline='', encoding='utf-8-sig') as f:
-              rows=list(csv.DictReader(f))
-              fields=list(rows[0].keys()) if rows else []
-          email_field=next((x for x in fields if x.lower() in ('email','emails')), None)
-          kept=[]
-          seen=set()
-          if email_field:
-              for row in rows:
-                  val=(row.get(email_field) or '').strip()
-                  if not val:
+
+          out=[]; seen=set()
+          with open(src,newline='',encoding='utf-8-sig') as f:
+              for row in csv.DictReader(f):
+                  try: reviews=int(float(row.get('review_count') or 0))
+                  except Exception: reviews=0
+                  if reviews > 500:
                       continue
-                  key=((row.get('title') or '').lower(), val.lower())
-                  if key in seen:
-                      continue
-                  seen.add(key)
-                  kept.append(row)
+                  site=host(row.get('website') or '')
+                  for email in email_re.findall(row.get('emails') or ''):
+                      email=email.lower().strip()
+                      local,domain=email.rsplit('@',1)
+                      if domain in bad_domains or any(x in email for x in bad_fragments):
+                          continue
+                      domain_match=bool(site and (domain==site or site.endswith('.'+domain) or domain.endswith('.'+site)))
+                      if not domain_match and domain not in free_domains:
+                          continue
+                      if domain in free_domains:
+                          # Reject obvious sample/template mailboxes on free providers.
+                          if local in {'user','test','example','yourmail','email','name'}:
+                              continue
+                      key=(email,(row.get('title') or '').lower())
+                      if key in seen: continue
+                      seen.add(key)
+                      out.append({
+                          'title':row.get('title',''),'category':row.get('category',''),'address':row.get('address',''),
+                          'website':row.get('website',''),'phone':row.get('phone',''),'review_count':reviews,
+                          'review_rating':row.get('review_rating',''),'email':email,'email_domain':domain,
+                          'domain_matches_website':'yes' if domain_match else 'free_mail'
+                      })
+          fields=['title','category','address','website','phone','review_count','review_rating','email','email_domain','domain_matches_website']
           with open(dst,'w',newline='',encoding='utf-8-sig') as f:
-              w=csv.DictWriter(f,fieldnames=fields)
-              if fields: w.writeheader()
-              w.writerows(kept)
-          print(f'Total rows: {len(rows)}')
-          print(f'Rows with email: {len(kept)}')
+              w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(out)
+          print('Source-matched emails:',len(out))
+          PY
+
+      - name: Verify email domains have MX records
+        if: always()
+        run: |
+          python -m pip install --quiet dnspython
+          python - <<'PY'
+          import csv, os
+          import dns.resolver
+
+          src='lead-enrichment/out/source_matched_emails.csv'
+          dst='lead-enrichment/out/outreach_ready_mx.csv'
+          if not os.path.exists(src):
+              open(dst,'w').write('')
+              raise SystemExit
+          with open(src,newline='',encoding='utf-8-sig') as f:
+              rows=list(csv.DictReader(f))
+          cache={}; kept=[]
+          for row in rows:
+              domain=row['email_domain'].lower()
+              if domain not in cache:
+                  try:
+                      answers=dns.resolver.resolve(domain,'MX',lifetime=6)
+                      cache[domain]='; '.join(sorted(str(x.exchange).rstrip('.') for x in answers))
+                  except Exception:
+                      cache[domain]=''
+              row['mx_valid']='yes' if cache[domain] else 'no'
+              row['mx_records']=cache[domain]
+              if row['mx_valid']=='yes':
+                  kept.append(row)
+          fields=list(rows[0].keys()) if rows else ['title','category','address','website','phone','review_count','review_rating','email','email_domain','domain_matches_website','mx_valid','mx_records']
+          if rows and 'mx_valid' not in fields: fields += ['mx_valid','mx_records']
+          with open(dst,'w',newline='',encoding='utf-8-sig') as f:
+              w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(kept)
+          print('MX-verified candidates:',len(kept))
           PY
 
       - name: Upload enrichment results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: veyro-lead-enrichment
+          name: veyro-lead-enrichment-global
           path: lead-enrichment/out/
           if-no-files-found: warn
           retention-days: 7
