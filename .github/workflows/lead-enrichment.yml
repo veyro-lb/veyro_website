@@ -7,6 +7,12 @@ on:
     paths:
       - 'lead-enrichment/**'
       - '.github/workflows/lead-enrichment.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'lead-enrichment/**'
+      - '.github/workflows/lead-enrichment.yml'
 
 jobs:
   enrich:
