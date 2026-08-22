@@ -1,0 +1,77 @@
+name: Veyro Lead Enrichment
+
+on:
+  push:
+    branches:
+      - lead-enrichment-run
+    paths:
+      - 'lead-enrichment/**'
+      - '.github/workflows/lead-enrichment.yml'
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare output
+        run: mkdir -p lead-enrichment/out
+
+      - name: Run Google Maps scraper with email extraction
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/lead-enrichment/queries.txt:/queries.txt:ro" \
+            -v "$GITHUB_WORKSPACE/lead-enrichment/out:/out" \
+            gosom/google-maps-scraper:latest \
+            -input /queries.txt \
+            -results /out/results.csv \
+            -depth 3 \
+            -c 4 \
+            -lang en \
+            -email \
+            -exit-on-inactivity 5m
+
+      - name: Extract rows with emails
+        if: always()
+        run: |
+          python - <<'PY'
+          import csv, os
+          src='lead-enrichment/out/results.csv'
+          dst='lead-enrichment/out/results_with_emails.csv'
+          if not os.path.exists(src):
+              open(dst,'w').write('')
+              raise SystemExit
+          with open(src, newline='', encoding='utf-8-sig') as f:
+              rows=list(csv.DictReader(f))
+              fields=list(rows[0].keys()) if rows else []
+          email_field=next((x for x in fields if x.lower() in ('email','emails')), None)
+          kept=[]
+          seen=set()
+          if email_field:
+              for row in rows:
+                  val=(row.get(email_field) or '').strip()
+                  if not val:
+                      continue
+                  key=((row.get('title') or '').lower(), val.lower())
+                  if key in seen:
+                      continue
+                  seen.add(key)
+                  kept.append(row)
+          with open(dst,'w',newline='',encoding='utf-8-sig') as f:
+              w=csv.DictWriter(f,fieldnames=fields)
+              if fields: w.writeheader()
+              w.writerows(kept)
+          print(f'Total rows: {len(rows)}')
+          print(f'Rows with email: {len(kept)}')
+          PY
+
+      - name: Upload enrichment results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veyro-lead-enrichment
+          path: lead-enrichment/out/
+          if-no-files-found: warn
+          retention-days: 7
