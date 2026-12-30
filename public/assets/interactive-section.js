@@ -70,6 +70,22 @@
       @media(max-width:1100px){.interactive-grid{grid-template-columns:1fr;gap:56px}.cardstack-shell{min-height:550px}.interactive-copy h2,.interactive-copy>p{max-width:none}}
       @media(max-width:760px){.interactive-section{padding:86px 0}.interactive-grid{gap:42px}.cardstack-shell{min-height:470px;padding:22px 16px 20px;border-radius:28px}.interactive-stack{height:335px}.interactive-card{width:82%;height:265px;border-radius:22px}.interactive-card[data-pos='1']{transform:translate(-50%,-50%) translate(13px,15px) rotate(2deg) scale(.96)}.interactive-card[data-pos='2']{transform:translate(-50%,-50%) translate(25px,29px) rotate(-2.5deg) scale(.92)}.interactive-card[data-pos='3']{transform:translate(-50%,-50%) translate(37px,43px) rotate(3deg) scale(.88)}.card-inner{padding:21px}.card-title{margin-top:50px;font-size:35px}.card-desc{max-width:235px;font-size:10px}.card-visual{right:13px;top:58px;width:82px;height:82px}.stack-topline{margin-bottom:5px}.stack-hint{display:none}.stack-controls{margin-top:12px}.interactive-footnote{margin-top:24px}}
       @media(prefers-reduced-motion:reduce){.interactive-card{transition:none!important}}
+
+      .interactive-section{padding:88px 0;background:#172016}
+      .interactive-grid{gap:50px;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr)}
+      .interactive-copy>p{color:#d1d7cd}
+      .interactive-pills span{font-size:12px;text-transform:none;letter-spacing:0}
+      .interactive-footnote{font-size:14px;color:#d1d7cd}
+      .cardstack-shell{min-height:0;padding:28px}
+      .stack-topline{font-size:11px;letter-spacing:.04em}
+      .card-title{font-weight:720;font-size:clamp(30px,3.8vw,48px);line-height:1.05;margin-top:46px;max-width:90%}
+      .card-desc{font-size:14px;line-height:1.5;max-width:90%;color:#323a27}
+      .card-visual{opacity:.32;z-index:0}
+      .stack-status{font-size:12px;letter-spacing:0}
+      .interactive-card[data-pos]:not([data-pos="0"]){pointer-events:none}
+      @media(max-width:1100px){.interactive-grid{grid-template-columns:1fr;gap:32px}.cardstack-shell{width:100%;max-width:780px;margin:auto}}
+      @media(max-width:760px){.interactive-section{padding:64px 0}.cardstack-shell{padding:16px 14px}.interactive-stack{height:350px}.interactive-card{height:290px;width:84%}.card-inner{padding:19px}.card-title{font-size:30px;margin-top:36px;max-width:100%}.card-desc{font-size:13px;max-width:100%;margin-top:10px}.stack-status{font-size:11px}.stack-buttons button{width:44px;height:44px}}
+      @media(max-width:375px){.card-title{font-size:26px}.card-desc{font-size:12px}}
     `;
     document.head.appendChild(style);
 
@@ -80,14 +96,14 @@
       <div class="container interactive-grid">
         <div class="section-heading interactive-copy reveal is-visible">
           <div class="eyebrow"><span></span> Interactive websites</div>
-          <h2>We build websites people can <em>actually interact with.</em></h2>
-          <p>Not everything has to sit still. We can create drag interactions, stacked cards, hover reactions, scroll-driven motion, product explorers and custom micro-interactions that make your brand feel more alive.</p>
+          <h2>Make every interaction <em>feel natural.</em></h2>
+          <p>Explore a few ways we can bring movement and personality to your website, from product galleries to thoughtful micro-interactions.</p>
           <div class="interactive-pills"><span>Drag & swipe</span><span>Hover reactions</span><span>Scroll effects</span><span>Micro-interactions</span><span>Custom UI</span></div>
           <div class="interactive-footnote"><i>↗</i><span>Try the card stack. Drag it, swipe it, or use the arrows — this section is the demo.</span></div>
         </div>
 
         <div class="cardstack-shell reveal is-visible">
-          <div class="stack-topline"><span class="stack-live">Live interaction</span><span class="stack-hint">Drag / click / swipe</span></div>
+          <div class="stack-topline"><span class="stack-live">Live interaction</span><span class="stack-hint">Tap, swipe or use arrows</span></div>
           <div class="interactive-stack" data-card-stack aria-label="Interactive Veyro capabilities card stack">
             <button class="interactive-card" type="button" data-index="0" aria-label="Interactive card: Hover and motion">
               <div class="card-inner"><div class="card-kicker"><span>01 / Hover + motion</span><span>↗</span></div><div class="card-title">Interfaces that react.</div><div class="card-desc">Buttons, cards and visuals can respond smoothly to the way a visitor moves through your site.</div><div class="card-visual"><span class="orb a"></span><span class="orb b"></span><span class="orb c"></span></div></div>
@@ -124,6 +140,7 @@
     let startX = 0;
     let startY = 0;
     let dragging = false;
+    let activePointer = null;
 
     const render = () => {
       cards.forEach((card) => {
@@ -134,10 +151,14 @@
         card.setAttribute('aria-hidden', pos === 0 ? 'false' : 'true');
       });
       currentLabel.textContent = String(order[0] + 1).padStart(2, '0');
+      if (cards.includes(document.activeElement)) cards[order[0]].focus({preventScroll:true});
     };
 
     const navigate = (direction) => {
       if (locked) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (direction === 'prev') order.unshift(order.pop()); else order.push(order.shift()); render(); return;
+      }
       locked = true;
       const front = cards[order[0]];
       front.classList.add(direction === 'prev' ? 'is-throw-prev' : 'is-throw-next');
@@ -161,22 +182,32 @@
     next.addEventListener('click', () => navigate('next'));
 
     stack.addEventListener('pointerdown', (event) => {
-      startX = event.clientX;
-      startY = event.clientY;
-      dragging = false;
-      if (stack.setPointerCapture) stack.setPointerCapture(event.pointerId);
+      if (!event.isPrimary || event.button !== 0) return;
+      activePointer = event.pointerId;
+      startX = event.clientX; startY = event.clientY; dragging = false;
     });
-
     stack.addEventListener('pointermove', (event) => {
-      if (Math.abs(event.clientX - startX) > 8 || Math.abs(event.clientY - startY) > 8) dragging = true;
+      if (activePointer !== event.pointerId) return;
+      const dx = event.clientX - startX, dy = event.clientY - startY;
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        dragging = true;
+        if (!stack.hasPointerCapture(event.pointerId)) stack.setPointerCapture(event.pointerId);
+      }
     });
-
     stack.addEventListener('pointerup', (event) => {
-      const dx = event.clientX - startX;
-      const dy = event.clientY - startY;
+      if (activePointer !== event.pointerId) return;
+      const dx = event.clientX - startX, dy = event.clientY - startY;
       if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) navigate(dx > 0 ? 'prev' : 'next');
+      activePointer = null;
       window.setTimeout(() => { dragging = false; }, 0);
     });
+    stack.addEventListener('pointercancel', () => { activePointer = null; dragging = false; });
+    stack.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault(); navigate(event.key === 'ArrowRight' ? 'next' : 'prev');
+      }
+    });
+    currentLabel.setAttribute('aria-live','polite');
 
     render();
   };

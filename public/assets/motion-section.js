@@ -1,5 +1,5 @@
 (() => {
-  const target = document.querySelector('.hero');
+  const target = document.getElementById('showcase');
   if (!target || document.getElementById('motion-section')) return;
 
   const IMAGES = [
@@ -9,7 +9,7 @@
     { src: 'https://fifth-gentle-45902158.figma.site/_components/v2/4de492f6d9cf8244ad5293233e5c6f52407d42fc/4.4457fbce.png', bg: '#6EB5FF', panel: '#8DC4FF' },
   ];
 
-  IMAGES.forEach(({ src }) => { const img = new Image(); img.src = src; });
+  
 
   if (!document.querySelector('link[href*="family=Anton"]')) {
     const pre1 = document.createElement('link'); pre1.rel = 'preconnect'; pre1.href = 'https://fonts.googleapis.com';
@@ -41,6 +41,24 @@
     .motion-note{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:22px;padding:17px 19px;color:#d8dacf;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:17px}.motion-note strong{color:#fff;font-size:13px}.motion-note span{max-width:410px;color:#a9ada3;font-size:10px;line-height:1.55}.motion-note b{color:var(--accent);font-size:18px}
     @media(max-width:1050px){.motion-grid{grid-template-columns:1fr;gap:48px}.motion-showcase{padding:30px}.motion-feature-list{max-width:720px}}
     @media(max-width:760px){.motion-section{padding-top:78px;padding-bottom:86px}.motion-showcase{padding:21px 16px 18px;border-radius:28px}.motion-badge{position:static;width:max-content;margin-bottom:14px}.laptop-mockup{padding-top:0}.laptop-lid{padding:10px;border-radius:20px}.laptop-screen{border-radius:13px}.motion-feature-list{grid-template-columns:1fr}.motion-feature-list>div{min-height:0}.motion-note{align-items:flex-start;flex-direction:column}.toonhub-copy{left:12px;bottom:10px;max-width:130px}.toonhub-copy .quote{display:none}.toonhub-copy .title{font-size:7px}.toonhub-nav button{width:26px;height:26px}.toonhub-nav svg{width:13px;height:13px}.toonhub-brand{top:9px;left:10px;font-size:6px}.toonhub-discover{right:10px;bottom:10px;font-size:15px}.toonhub-discover svg{width:13px;height:13px}}
+
+    .motion-section{padding:88px 0;background:#f6f6f0}
+    .motion-grid{gap:50px;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr)}
+    .motion-pills span{font-size:12px;text-transform:none;padding:8px 12px;letter-spacing:0}
+    .motion-feature-list{grid-template-columns:1fr;gap:12px}
+    .motion-feature-list>div{min-height:0;padding:15px 18px;box-shadow:none}
+    .motion-feature-list small{display:none}
+    .motion-feature-list strong{font-size:15px;margin:0 0 4px}
+    .motion-feature-list span{font-size:14px;display:block}
+    .motion-showcase{padding:28px;border-radius:28px}
+    .motion-note strong{font-size:15px}
+    .motion-note span{font-size:13px}
+    .toonhub-nav button{width:40px;height:40px;background:#0004}
+    .toonhub-discover{font-size:clamp(12px,1.7vw,24px);background:#0005;padding:8px;border-radius:6px}
+    .toonhub-ghost{font-size:clamp(58px,11vw,140px)}
+    .showcase-fallback{width:100%;display:block;aspect-ratio:16/9;background:#111}
+    @media(max-width:1050px){.motion-grid{grid-template-columns:1fr;gap:32px}.motion-showcase{max-width:780px;width:100%;margin:auto}}
+    @media(max-width:760px){.motion-section{padding:64px 0}.motion-showcase{padding:16px;border-radius:22px}.toonhub-nav button{width:32px;height:32px}.toonhub-discover{font-size:10px;padding:5px}.motion-note{gap:5px}.toonhub-copy .title{font-size:8px}}
   `;
   document.head.appendChild(style);
 
@@ -51,7 +69,7 @@
     <div class="container motion-grid">
       <div class="section-heading motion-copy reveal is-visible">
         <div class="eyebrow"><span></span> 3D + Motion Experiences</div>
-        <h2>Your website doesn’t have to stay <em>flat.</em></h2>
+        <h2>Bring your website <em>to life.</em></h2>
         <p>Veyro can blend custom web design with 3D elements, animated scenes and motion-driven product storytelling — turning a normal store into an experience people remember.</p>
         <div class="motion-pills"><span>3D Elements</span><span>Animated Products</span><span>Scroll Motion</span><span>Interactive Visuals</span></div>
         <div class="motion-feature-list">
@@ -61,15 +79,15 @@
         </div>
       </div>
       <div class="motion-showcase reveal is-visible">
-        <div class="motion-badge"><i></i> Veyro 3D capability</div>
+        <div class="motion-badge"><i></i> 3D design concept</div>
         <div class="laptop-mockup" aria-label="Laptop showing an interactive TOONHUB figurine carousel">
           <div class="laptop-lid"><div class="laptop-camera"></div><div class="laptop-screen"><div class="toonhub" data-toonhub>
             <div class="toonhub-grain"></div>
             <div class="toonhub-ghost">3D SHAPE</div>
             <div class="toonhub-brand">TOONHUB</div>
             <div class="toonhub-carousel" data-toon-carousel></div>
-            <div class="toonhub-copy"><p class="title">TOONHUB FIGURINES</p><p class="quote">The artwork is stunning, shipped fully prepared. The finish is a vision, the 3D craft is flawless. Many thanks! Wishing you the win. Order now.</p><div class="toonhub-nav"><button type="button" aria-label="Previous figurine" data-toon-prev><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button><button type="button" aria-label="Next figurine" data-toon-next><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div></div>
-            <a class="toonhub-discover" href="#packages">DISCOVER IT <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            <div class="toonhub-copy"><p class="title">TOONHUB FIGURINES</p><p class="quote">Interactive design concept · select a figurine using the arrows.</p><div class="toonhub-nav"><button type="button" aria-label="Previous figurine" data-toon-prev><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button><button type="button" aria-label="Next figurine" data-toon-next><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div></div>
+            <a class="toonhub-discover" href="#packages">VIEW PACKAGES <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
           </div></div></div><div class="laptop-base"></div>
         </div>
         <div class="motion-note"><div><strong>More than a normal website.</strong><br><span>We can combine ecommerce, branded interfaces, 3D-style elements and animation in one polished experience.</span></div><b>↗</b></div>
@@ -83,12 +101,18 @@
   let isAnimating = false;
   let isMobile = window.innerWidth < 640;
 
+  const useVideoFallback = () => {
+    if (!root.isConnected) return;
+    const video = document.createElement("video");
+    video.className = "showcase-fallback"; video.src = "assets/3d-showcase.mp4"; video.controls = true; video.muted = true; video.playsInline = true; video.preload = "metadata"; video.setAttribute("aria-label", "3D website showcase video");
+    root.replaceWith(video);
+  };
   const nodes = IMAGES.map((item, index) => {
     const el = document.createElement('div');
     el.className = 'toonhub-item';
     el.dataset.index = String(index);
     const img = document.createElement('img');
-    img.src = item.src; img.alt = `TOONHUB figurine ${index + 1}`; img.draggable = false;
+    img.loading = "lazy"; img.src = item.src; img.alt = `TOONHUB figurine ${index + 1}`; img.draggable = false; img.addEventListener("error", useVideoFallback, { once: true });
     el.appendChild(img); carousel.appendChild(el); return el;
   });
 
@@ -112,7 +136,7 @@
     isAnimating = true;
     activeIndex = direction === 'next' ? (activeIndex + 1) % 4 : (activeIndex + 3) % 4;
     render();
-    window.setTimeout(() => { isAnimating = false; }, 650);
+    window.setTimeout(() => { isAnimating = false; }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
   };
 
   section.querySelector('[data-toon-prev]').addEventListener('click', () => navigate('prev'));
