@@ -1,1 +1,2 @@
-Force Cloudflare deploy for Veyro 3D showcase — 2026-08-19 22:00 +03:00
+Cloudflare deployment trigger for Veyro design refresh — 2026-12-31
+Source: 8f2d888b34c76392b6a9464f194849434073cc0f
