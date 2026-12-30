@@ -1,2 +1,2 @@
-Cloudflare deployment trigger for Veyro design refresh — 2026-12-31
-Source: 8f2d888b34c76392b6a9464f194849434073cc0f
+Deploy Veyro's upgraded Atelier hero — 2026-12-31
+Source: ff4302c15461ad4fe95b786ae8c4029fcc276e7a
